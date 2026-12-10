@@ -1,26 +1,45 @@
 # docker compose up --build
-# Один сервис поднимает приложение, второй — сервер моделей. Без второго приложение
-# работает на записанном наборе ответов: режим виден в индикаторе состояния на экране диалога.
+#
+# По умолчанию web ходит в Ollama на ХОСТЕ машиной. Это не причуда: на Apple Silicon
+# Linux-контейнеру не пробрасывается Metal GPU, и инференс внутри контейнера идёт на CPU.
+# Замер 10.12.2026 на этом маке (M1 Pro, 16 ГБ, док-ВМ получает все 10 ядер):
+#
+#   qwen3:4b внутри контейнера — генерация 2,7 ток/с, разбор промпта 25 ток/с
+#   qwen3:8b на хосте (Metal)  — генерация 26–29 ток/с, разбор промпта 133 ток/с
+#
+# То есть хост с моделью крупнее примерно вдесятеро быстрее контейнера с моделью мельче.
+# Ответ на 420 токенов в контейнере не укладывается в LLM_TIMEOUT_MS (проверено: клиент
+# получил error вместо ответа), на хосте тот же сценарий занимает секунды.
+#
+# Если модели нет ни там, ни там, приложение не падает: оно уходит на записанный набор
+# ответов и пишет о себе в индикаторе состояния.
 services:
   web:
     build: .
     ports:
       - '3000:3000'
     environment:
-      # auto: если ollama не отвечает, приложение переходит на записанные ответы.
+      # auto: работать с моделью, если она доступна, иначе отвечать из записей.
       LLM_PROVIDER: auto
-      OLLAMA_BASE_URL: http://ollama:11434
-      OLLAMA_MODEL: qwen3:4b
+      OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://host.docker.internal:11434}
+      OLLAMA_MODEL: ${OLLAMA_MODEL:-qwen3:4b}
       RETRIEVAL_MODEL: bge-m3
       DATABASE_PATH: /app/apps/web/data/persona.db
+    # host-gateway нужен Linux-хостам; на macOS host.docker.internal резолвится сам.
+    extra_hosts:
+      - 'host.docker.internal:host-gateway'
     volumes:
       - persona-data:/app/apps/web/data
-    depends_on:
-      - ollama
     restart: unless-stopped
 
+  # Второй вариант: сервер моделей внутри стека. Включается явно, потому что на машине
+  # без дискретного GPU это CPU-инференс, то есть те самые 2,7 ток/с из замера выше.
+  # Для стенда с NVIDIA или для проверки «стек целиком в контейнерах» — уместно.
+  #   docker compose --profile container-model up -d
+  #   docker compose exec ollama ollama pull qwen3:4b
   ollama:
     image: ollama/ollama:0.40.21
+    profiles: ['container-model']
     volumes:
       - ollama-models:/root/.ollama
     ports:
