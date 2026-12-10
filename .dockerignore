@@ -1,0 +1,26 @@
+# Контекст сборки — только исходники и манифесты. Без этого node_modules и .next
+# уезжают в демон и перекрывают то, что собирается внутри образа.
+**/node_modules
+**/.next
+**/.turbo
+**/coverage
+**/dist
+**/*.tsbuildinfo
+apps/web/data
+apps/web/models
+.git
+.gitignore
+.env
+.env.*
+!.env.example
+.DS_Store
+**/.DS_Store
+*.log
+.idea
+.vscode
+qwen-export
+e2e
+test
+README.md
+apps/web/README.md
+apps/web/AGENTS.md

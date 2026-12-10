@@ -1,0 +1,32 @@
+# docker compose up --build
+# Один сервис поднимает приложение, второй — сервер моделей. Без второго приложение
+# работает на записанном наборе ответов: режим виден в индикаторе состояния на экране диалога.
+services:
+  web:
+    build: .
+    ports:
+      - '3000:3000'
+    environment:
+      # auto: если ollama не отвечает, приложение переходит на записанные ответы.
+      LLM_PROVIDER: auto
+      OLLAMA_BASE_URL: http://ollama:11434
+      OLLAMA_MODEL: qwen3:4b
+      RETRIEVAL_MODEL: bge-m3
+      DATABASE_PATH: /app/apps/web/data/persona.db
+    volumes:
+      - persona-data:/app/apps/web/data
+    depends_on:
+      - ollama
+    restart: unless-stopped
+
+  ollama:
+    image: ollama/ollama:0.40.21
+    volumes:
+      - ollama-models:/root/.ollama
+    ports:
+      - '11434:11434'
+    restart: unless-stopped
+
+volumes:
+  persona-data:
+  ollama-models:
