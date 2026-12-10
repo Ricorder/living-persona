@@ -1,0 +1,35 @@
+.page {
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 30px 22px 60px;
+}
+
+.header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 22px;
+}
+
+.title {
+  font-size: 30px;
+  color: var(--hf-text);
+}
+
+.back {
+  font-size: 13.5px;
+  color: var(--hf-text-dim);
+}
+
+.back:hover {
+  color: var(--hf-gold);
+}
+
+.lede {
+  margin: -12px 0 24px;
+  max-width: 760px;
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--hf-text-dim);
+}

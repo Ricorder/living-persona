@@ -1,0 +1,33 @@
+import type { ChatMessage, ChatRole } from '@lp/contracts';
+
+export interface StoredMessageRow {
+  id: number | string;
+  role: string;
+  content: string;
+  created_at: string | Date;
+}
+
+export function toChatMessage(row: StoredMessageRow): ChatMessage | null {
+  if (row.role !== 'user' && row.role !== 'character') return null;
+  if (typeof row.content !== 'string' || row.content.length === 0) return null;
+
+  const createdAt =
+    row.created_at instanceof Date ? row.created_at.getTime() : Date.parse(String(row.created_at));
+  if (Number.isNaN(createdAt)) return null;
+
+  return {
+    id: `db-${String(row.id)}`,
+    role: row.role as ChatRole,
+    content: row.content,
+    createdAt,
+  };
+}
+
+export function toChatMessages(rows: readonly StoredMessageRow[]): ChatMessage[] {
+  const messages: ChatMessage[] = [];
+  for (const row of rows) {
+    const message = toChatMessage(row);
+    if (message) messages.push(message);
+  }
+  return messages;
+}

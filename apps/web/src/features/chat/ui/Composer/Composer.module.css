@@ -1,0 +1,111 @@
+.composer {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+  border: 1px solid var(--hf-border);
+  border-radius: var(--hf-radius-md);
+  background: var(--hf-bg-raised);
+  box-shadow: var(--hf-shadow-soft);
+}
+
+.listening {
+  border-color: rgba(209, 97, 92, 0.55);
+}
+
+.interim {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13.5px;
+  color: var(--hf-text-dim);
+  min-height: 20px;
+}
+
+.recDot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--hf-danger);
+  flex: none;
+  animation: rec 1.05s ease-in-out infinite;
+}
+
+@keyframes rec {
+  0%,
+  100% {
+    opacity: 0.35;
+    transform: scale(0.85);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.2);
+  }
+}
+
+.interimText {
+  font-style: italic;
+  overflow-wrap: anywhere;
+}
+
+.row {
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+}
+
+.field {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 11px 14px;
+  border-radius: var(--hf-radius-sm);
+  border: 1px solid var(--hf-border);
+  background: var(--hf-bg-sunken);
+  color: var(--hf-text);
+  font-size: 15.5px;
+  line-height: 1.5;
+  resize: none;
+  max-height: 168px;
+  outline: none;
+  transition: border-color 140ms ease;
+}
+
+.field:focus {
+  border-color: var(--hf-gold-soft);
+}
+
+.field::placeholder {
+  color: var(--hf-text-faint);
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+}
+
+.mic {
+  position: relative;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border-radius: 50%;
+}
+
+.micIcon {
+  font-size: 18px;
+  line-height: 1;
+}
+
+.counter {
+  font-size: 11.5px;
+  color: var(--hf-text-faint);
+  text-align: right;
+}
+
+.hint {
+  font-size: 12px;
+  color: var(--hf-text-faint);
+  line-height: 1.45;
+}
