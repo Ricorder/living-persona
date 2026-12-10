@@ -263,7 +263,7 @@ try {
 
   // --- 10. Чистота консоли ---
   // Сам тест намеренно вызывает 400 и 404, чтобы проверить обработку ошибок.
-  // Бrowsers пишут такие ответы в консоль — их надо отличать от ошибок приложения.
+  // Браузеры пишут такие ответы в консоль — их надо отличать от ошибок приложения.
   const appErrors = consoleErrors.filter((text) => !/Failed to load resource/.test(text));
   const resourceErrors = consoleErrors.filter((text) => /Failed to load resource/.test(text));
 
