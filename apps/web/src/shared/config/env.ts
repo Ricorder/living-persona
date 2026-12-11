@@ -31,8 +31,9 @@ const ServerEnvSchema = z.object({
   RETRIEVAL_MIN_SCORE: z.coerce.number().min(0).max(1).default(0.2),
   RETRIEVAL_RETRY_COOLDOWN_MS: z.coerce.number().int().min(0).max(3600000).default(120000),
 
-  // Каталог карточек, созданных через админку (относительно apps/web)
-  LP_CHARACTER_LOCAL_DIR: z.string().min(1).default('data/characters'),
+  // Дополнительные карточки персонажей (относительно apps/web): файл, положенный
+  // сюда, появляется в каталоге без пересборки.
+  LP_PERSONA_LOCAL_DIR: z.string().min(1).default('data/personas'),
 
   // История диалога: файл SQLite относительно apps/web. Миграции накатываются при
   // первом открытии базы, повторный запуск безопасен.
@@ -48,6 +49,11 @@ const ServerEnvSchema = z.object({
 
   // Режим записей: пауза между кусками стриминга, мс. Нуль — отдавать без задержки.
   REPLAY_CHUNK_DELAY_MS: z.coerce.number().int().min(0).max(500).default(40),
+
+  // Новости: remote — ходить в ленты (с кэшем и снимком при сбое), fixture — только
+  // кэш и снимок, off — ничего не читать и сразу показывать снимок.
+  NEWS_MODE: z.enum(['remote', 'fixture', 'off']).default('remote'),
+  NEWS_TIMEOUT_MS: z.coerce.number().int().min(500).max(30000).default(4000),
 });
 
 export type ServerEnv = z.infer<typeof ServerEnvSchema>;

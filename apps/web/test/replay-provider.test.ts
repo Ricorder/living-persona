@@ -14,7 +14,7 @@ function request(userTurns: number, slug?: string): ChatCompletionRequest {
   return {
     system: 'системный промпт',
     turns,
-    characterSlug: slug,
+    personaSlug: slug,
     maxTokens: 256,
     temperature: 0.8,
     timeoutMs: 5000,
@@ -50,16 +50,16 @@ describe('режим записей', () => {
 
   it('стриминг восстанавливает текст целиком, кусками', async () => {
     const chunks: string[] = [];
-    for await (const chunk of provider.stream(request(1, 'leonardo-da-vinci'))) {
+    for await (const chunk of provider.stream(request(1, 'gleb-dorohov'))) {
       if (chunk.text.length > 0) chunks.push(chunk.text);
     }
 
     expect(chunks.length).toBeGreaterThan(2);
-    expect(chunks.join('')).toBe(await collect(request(1, 'leonardo-da-vinci')));
+    expect(chunks.join('')).toBe(await collect(request(1, 'gleb-dorohov')));
   });
 
   it('неизвестный персонаж получает набор по умолчанию', async () => {
-    const named = await collect(request(1, 'leonardo-da-vinci'));
+    const named = await collect(request(1, 'gleb-dorohov'));
     const unknown = await collect(request(1, 'kogo-net-takogo'));
     expect(unknown).not.toBe(named);
     expect(unknown.length).toBeGreaterThan(20);

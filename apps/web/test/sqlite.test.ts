@@ -36,7 +36,7 @@ describe('sqlite: схема', () => {
     expect(db).not.toBeNull();
 
     const versions = db?.prepare('select version from schema_migrations').all() ?? [];
-    expect(versions.map((row) => Number(row.version))).toEqual([1]);
+    expect(versions.map((row) => Number(row.version))).toEqual([1, 2, 3, 4, 5, 6]);
 
     const tables = (
       db?.prepare("select name from sqlite_master where type = 'table'").all() ?? []
@@ -48,7 +48,7 @@ describe('sqlite: схема', () => {
     useDatabase('fresh.db');
     const again = openDatabase();
     const versions = again?.prepare('select version from schema_migrations').all() ?? [];
-    expect(versions).toHaveLength(1);
+    expect(versions).toHaveLength(6);
   });
 
   it('битый путь не бросает: база просто недоступна', () => {

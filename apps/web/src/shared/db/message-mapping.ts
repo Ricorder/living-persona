@@ -1,10 +1,24 @@
-import type { ChatMessage, ChatRole } from '@lp/contracts';
+import type { ChatMessage, ChatRole, MessageKind } from '@lp/contracts';
 
 export interface StoredMessageRow {
   id: number | string;
   role: string;
   content: string;
   created_at: string | Date;
+  kind?: string | null;
+  meta?: string | null;
+  session_id?: number | null;
+}
+
+const KINDS: readonly string[] = ['text', 'story', 'news', 'note'];
+
+function parseMeta(raw: string | null | undefined): Record<string, unknown> | null {
+  if (!raw) return null;
+  try {
+    return JSON.parse(raw) as Record<string, unknown>;
+  } catch {
+    return null;
+  }
 }
 
 export function toChatMessage(row: StoredMessageRow): ChatMessage | null {
@@ -18,8 +32,10 @@ export function toChatMessage(row: StoredMessageRow): ChatMessage | null {
   return {
     id: `db-${String(row.id)}`,
     role: row.role as ChatRole,
+    kind: (row.kind && KINDS.includes(row.kind) ? row.kind : 'text') as MessageKind,
     content: row.content,
     createdAt,
+    meta: parseMeta(row.meta),
   };
 }
 

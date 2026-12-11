@@ -79,7 +79,7 @@ export async function POST(request: Request): Promise<Response> {
 
   const rate = Math.round(parsed.data.rate);
   const pitch = Math.round(parsed.data.pitch);
-  const directory = await mkdtemp(path.join(tmpdir(), 'hf-tts-'));
+  const directory = await mkdtemp(path.join(tmpdir(), 'lp-tts-'));
 
   try {
     const inputPath = path.join(directory, 'input.txt');

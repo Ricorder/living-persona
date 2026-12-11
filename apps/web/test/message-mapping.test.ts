@@ -57,3 +57,23 @@ describe('toChatMessages', () => {
     expect(toChatMessages([])).toEqual([]);
   });
 });
+
+describe('тип сообщения и метаданные', () => {
+  it('без kind считает реплику текстом', () => {
+    expect(toChatMessage(ROW)?.kind).toBe('text');
+    expect(toChatMessage(ROW)?.meta).toBeNull();
+  });
+
+  it('различает реплику, историю, новость и отметку', () => {
+    for (const kind of ['text', 'story', 'news', 'note']) {
+      expect(toChatMessage({ ...ROW, kind })?.kind).toBe(kind);
+    }
+    expect(toChatMessage({ ...ROW, kind: 'секретный' })?.kind).toBe('text');
+  });
+
+  it('разбирает meta и не падает на битом json', () => {
+    const withMeta = toChatMessage({ ...ROW, meta: '{"arcSlug":"vahta-timura","stage":"open"}' });
+    expect(withMeta?.meta).toEqual({ arcSlug: 'vahta-timura', stage: 'open' });
+    expect(toChatMessage({ ...ROW, meta: '{не json' })?.meta).toBeNull();
+  });
+});
