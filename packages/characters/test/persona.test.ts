@@ -2,6 +2,7 @@ import type { PersonaParams } from '@lp/contracts';
 import { describe, expect, it } from 'vitest';
 import { getPersona, listPersonas, searchPersonas } from '../src/lookup';
 import { buildContextBlock, buildSystemPrompt } from '../src/prompt';
+import { buildCorpus } from '../src/retrieval';
 
 const PARAMS: PersonaParams = { initiative: 0.55, verbosity: 0.5, warmth: 0.6 };
 
@@ -39,7 +40,28 @@ describe('системный промпт: слой устойчивых чер�
     expect(prompt).toContain('Нижний Новгород');
     expect(prompt).toContain('реставратор деревянного зодчества');
     for (const friend of persona.friends) expect(prompt).toContain(friend.name);
-    for (const habit of persona.habits) expect(prompt).toContain(habit);
+    for (const trait of persona.temperament) expect(prompt).toContain(trait);
+  });
+
+  it('бытовые списки не раздувают устойчивый промпт, но остаются в подборе', async () => {
+    const persona = await getPersona('gleb-dorohov');
+    if (!persona) throw new Error('персонаж не найден');
+    const prompt = buildSystemPrompt(persona, PARAMS);
+    const corpus = buildCorpus(persona);
+
+    // Локальная модель на объёмном промпте теряет последнюю реплику собеседника,
+    // поэтому привычки и распорядок живут не в нём, а в корпусе подбора.
+    for (const habit of persona.habits) {
+      expect(prompt).not.toContain(habit);
+      expect(corpus.some((entry) => entry.text.includes(habit))).toBe(true);
+    }
+    for (const item of persona.routine) {
+      expect(prompt).not.toContain(item.what);
+      expect(corpus.some((entry) => entry.text.includes(item.what))).toBe(true);
+    }
+    for (const interest of persona.interests) {
+      expect(corpus.some((entry) => entry.text.includes(interest))).toBe(true);
+    }
   });
 
   it('исторических якорей из pet-проекта не осталось', async () => {

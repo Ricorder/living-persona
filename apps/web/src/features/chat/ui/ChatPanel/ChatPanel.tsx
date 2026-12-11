@@ -3,6 +3,7 @@
 import { MAX_USER_INPUT_CHARS } from '@lp/contracts';
 import Link from 'next/link';
 import { useCallback, useMemo, useRef, useState } from 'react';
+import { PersonaDossier } from '@/features/persona/ui/PersonaDossier/PersonaDossier';
 import { cx } from '@/shared/lib/cx';
 import { emotionFromText } from '@/shared/lib/emotion';
 import { Button } from '@/shared/ui/Button/Button';
@@ -261,6 +262,7 @@ export function ChatPanel({ persona }: ChatPanelProps) {
       </section>
 
       <aside className={styles.stateColumn}>
+        <PersonaDossier persona={persona} />
         <StatePanel
           state={state}
           busy={streaming}

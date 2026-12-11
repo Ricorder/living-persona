@@ -13,7 +13,7 @@ const ServerEnvSchema = z.object({
     .default('true')
     .transform((value) => value === 'true'),
   LLM_MAX_TOKENS: z.coerce.number().int().min(64).max(4096).default(420),
-  LLM_TEMPERATURE: z.coerce.number().min(0).max(2).default(0.85),
+  LLM_TEMPERATURE: z.coerce.number().min(0).max(2).default(0.6),
   LLM_TIMEOUT_MS: z.coerce.number().int().min(5000).max(600000).default(180000),
   // Сколько держать вывод о доступности модели: «auto» не должен слать проб на каждый
   // запрос, но обязан подхватить Ollama, запущенную после старта приложения.
