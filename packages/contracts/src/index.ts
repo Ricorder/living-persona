@@ -1,3 +1,3 @@
-export * from './character';
 export * from './chat';
+export * from './persona';
 export * from './speech';

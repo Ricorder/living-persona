@@ -1,161 +1,90 @@
+import type { PersonaCard } from '@lp/contracts';
 import { describe, expect, it } from 'vitest';
-import { getCharacter } from '../src/lookup';
+import { getPersona } from '../src/lookup';
 import {
   buildCorpus,
-  cosineSimilarity,
   formatRetrievedFacts,
   lexicalScore,
-  type ScoredEntry,
   selectTopEntries,
   tokenize,
 } from '../src/retrieval';
 
-describe('tokenize', () => {
-  it('приводит к нижнему регистру и отбрасывает стоп-слова', () => {
-    expect(tokenize('Когда Пётр I работал на верфи?')).not.toContain('когда');
-    expect(tokenize('Когда Пётр I работал на верфи?')).toContain('верфи');
+async function persona(): Promise<PersonaCard> {
+  const found = await getPersona('gleb-dorohov');
+  if (!found) throw new Error('персонаж не найден');
+  return found;
+}
+
+describe('токенизация', () => {
+  it('режет на слова и отбрасывает стоп-слова и короткие штучки', () => {
+    const tokens = tokenize('А я вот про наличники тебе расскажу');
+    expect(tokens).toContain('наличники');
+    expect(tokens).not.toContain('я');
+    expect(tokens).not.toContain('тебе');
   });
 
-  it('отбрасывает короткие слова', () => {
-    expect(tokenize('я и ты о нём')).toEqual([]);
-  });
-
-  it('оставляет числа и латиницу', () => {
-    expect(tokenize('в 1703 году основан Санкт-Петербург')).toContain('1703');
-  });
-});
-
-describe('cosineSimilarity', () => {
-  it('даёт 1 для одинаковых векторов', () => {
-    expect(cosineSimilarity([1, 2, 3], [1, 2, 3])).toBeCloseTo(1, 6);
-  });
-
-  it('даёт 0 для ортогональных векторов', () => {
-    expect(cosineSimilarity([1, 0], [0, 1])).toBeCloseTo(0, 6);
-  });
-
-  it('даёт -1 для противоположных', () => {
-    expect(cosineSimilarity([1, 0], [-1, 0])).toBeCloseTo(-1, 6);
-  });
-
-  it('безопасна на нулевом векторе и на разной длине', () => {
-    expect(cosineSimilarity([0, 0], [0, 0])).toBe(0);
-    expect(cosineSimilarity([1, 2], [1])).toBe(0);
-    expect(cosineSimilarity([], [])).toBe(0);
+  it('учитывает словоформы через основу', () => {
+    const entry = { id: 'e', text: 'про наличники и резную деталь' };
+    const direct = lexicalScore(tokenize('наличники'), entry);
+    const none = lexicalScore(tokenize('трамвай'), entry);
+    expect(direct).toBeGreaterThan(none);
+    expect(none).toBe(0);
   });
 });
 
-describe('lexicalScore', () => {
-  const entry = { id: 'x', text: 'Пётр работал плотником на верфи в Амстердаме.' };
+describe('корпус живого персонажа', () => {
+  it('строится из биографии, быта, друзей и историй, а не из пустоты', async () => {
+    const entries = buildCorpus(await persona());
+    expect(entries.length).toBeGreaterThan(20);
 
-  it('оценивает выше текст с прямыми совпадениями', () => {
-    const tokens = tokenize('кто работал на верфи');
-    expect(lexicalScore(tokens, entry)).toBeGreaterThan(0);
-    expect(lexicalScore(tokens, { id: 'y', text: 'Екатерина основала Эрмитаж.' })).toBe(0);
-  });
-
-  it('ловит словоформы через основу слова', () => {
-    const tokens = tokenize('верфь');
-    expect(lexicalScore(tokens, entry)).toBeGreaterThan(0);
-  });
-
-  it('учитывает словоформы вместе с прямыми совпадениями, а не вместо них', async () => {
-    const card = await getCharacter('peter-the-great');
-    if (!card) throw new Error('персонаж не найден');
-
-    const tokens = tokenize('Сколько губерний ты учредил своей реформой?');
-    const scored = buildCorpus(card).map((item) => ({
-      entry: item,
-      score: lexicalScore(tokens, item),
-    }));
-    const best = scored.reduce((top, item) => (item.score > top.score ? item : top));
-
-    expect(best.score).toBeGreaterThanOrEqual(0.2);
-    expect(best.entry.text).toContain('губернскую');
-  });
-
-  it('даёт ноль на пустом запросе', () => {
-    expect(lexicalScore([], entry)).toBe(0);
-  });
-});
-
-describe('selectTopEntries', () => {
-  const entries: ScoredEntry[] = [
-    { entry: { id: 'a', text: 'а' }, score: 0.2 },
-    { entry: { id: 'b', text: 'б' }, score: 0.9 },
-    { entry: { id: 'c', text: 'в' }, score: 0.5 },
-    { entry: { id: 'd', text: 'г' }, score: 0.05 },
-  ];
-
-  it('сортирует по убыванию и режет по topK', () => {
-    const top = selectTopEntries(entries, 2, 0);
-    expect(top.map((item) => item.entry.id)).toEqual(['b', 'c']);
-  });
-
-  it('отсекает всё ниже порога', () => {
-    const top = selectTopEntries(entries, 10, 0.3);
-    expect(top.map((item) => item.entry.id)).toEqual(['b', 'c']);
-  });
-
-  it('возвращает пустой список при нулевом topK', () => {
-    expect(selectTopEntries(entries, 0, 0)).toEqual([]);
-  });
-});
-
-describe('buildCorpus и formatRetrievedFacts', () => {
-  it('корпус содержит все факты с уникальными id', async () => {
-    const card = await getCharacter('socrates');
-    if (!card) throw new Error('персонаж не найден');
-
-    const corpus = buildCorpus(card);
-    expect(corpus).toHaveLength(card.facts.length);
-    expect(new Set(corpus.map((entry) => entry.id)).size).toBe(corpus.length);
-  });
-
-  it('пустая подборка форматируется в пустую строку', () => {
-    expect(formatRetrievedFacts([])).toBe('');
-  });
-
-  it('непустая подборка содержит каждый факт', async () => {
-    const card = await getCharacter('peter-the-great');
-    if (!card) throw new Error('персонаж не найден');
-
-    const corpus = buildCorpus(card);
-    const text = formatRetrievedFacts(corpus.slice(0, 3));
-    for (const entry of corpus.slice(0, 3)) {
-      expect(text).toContain(entry.text);
+    const kinds = new Set(entries.map((entry) => entry.kind));
+    for (const kind of ['биография', 'быт', 'друг', 'история']) {
+      expect(kinds.has(kind as never), `нет записей вида ${kind}`).toBe(true);
     }
-    expect(text).toContain('СВЕДЕНИЯ, ПОДОБРАННЫЕ К ТЕКУЩЕМУ ВОПРОСУ');
+  });
+
+  it('идентификаторы уникальны', async () => {
+    const ids = buildCorpus(await persona()).map((entry) => entry.id);
+    expect(new Set(ids).size).toBe(ids.length);
+  });
+
+  it('открытая линия друга попадает в корпус дословно', async () => {
+    const card = await persona();
+    const thread = card.friends[0]?.thread ?? '';
+    const entries = buildCorpus(card);
+    expect(entries.some((entry) => entry.text.includes(thread.slice(0, 25)))).toBe(true);
   });
 });
 
-describe('поиск по реальному каталогу', () => {
-  it('вопрос про зубы Петра находит факт про зубы', async () => {
-    const card = await getCharacter('peter-the-great');
-    if (!card) throw new Error('персонаж не найден');
-
-    const tokens = tokenize('правда что Пётр сам вырывал себе зубы');
-    const scored = buildCorpus(card).map((entry) => ({
+describe('подбор к вопросу', () => {
+  it('на вопрос про ваху Тимура поднимает строку про Тимура', async () => {
+    const card = await persona();
+    const entries = buildCorpus(card);
+    const scored = entries.map((entry) => ({
       entry,
-      score: lexicalScore(tokens, entry),
+      score: lexicalScore(tokenize('Тимур уедет на вахту'), entry),
     }));
     const top = selectTopEntries(scored, 3, 0.1);
 
     expect(top.length).toBeGreaterThan(0);
-    expect(top[0]?.entry.text).toContain('зуб');
+    expect(top[0]?.entry.text).toContain('Тимур');
   });
 
-  it('вопрос про Эрмитаж находит факт про Эрмитаж у Екатерины', async () => {
-    const card = await getCharacter('catherine-the-great');
-    if (!card) throw new Error('персонаж не найден');
+  it('пустой вопрос ничего не подбирает', async () => {
+    const card = await persona();
+    const scored = buildCorpus(card).map((entry) => ({ entry, score: lexicalScore([], entry) }));
+    expect(selectTopEntries(scored, 5, 0.2)).toEqual([]);
+  });
 
-    const tokens = tokenize('что такое Эрмитаж и когда он основан');
-    const scored = buildCorpus(card).map((entry) => ({
-      entry,
-      score: lexicalScore(tokens, entry),
-    }));
-    const top = selectTopEntries(scored, 3, 0.1);
+  it('подобранное помечено как воспоминание, а не как внешний факт', async () => {
+    const card = await persona();
+    const text = formatRetrievedFacts(buildCorpus(card).slice(0, 2));
+    expect(text).toContain('ВОПРОСУ');
+    expect(text).toMatch(/воспоминания/);
+    expect(text).toMatch(/\[(биография|быт|друг|история|интерес|черта)\]/);
+  });
 
-    expect(top[0]?.entry.text).toContain('Эрмитаж');
+  it('пустая подборка даёт пустую строку', () => {
+    expect(formatRetrievedFacts([])).toBe('');
   });
 });

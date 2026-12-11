@@ -1,47 +1,33 @@
 import { readdir, readFile, stat } from 'node:fs/promises';
 import path from 'node:path';
-import type { CharacterCard } from '@lp/contracts';
-import { CharacterCardSchema } from '@lp/contracts';
-import adaLovelace from '../data/ada-lovelace.json';
-import catherineTheGreat from '../data/catherine-the-great.json';
-import cleopatra from '../data/cleopatra.json';
-import genghisKhan from '../data/genghis-khan.json';
-import leonardoDaVinci from '../data/leonardo-da-vinci.json';
-import mozart from '../data/mozart.json';
-import peterTheGreat from '../data/peter-the-great.json';
-import socrates from '../data/socrates.json';
+import type { PersonaCard } from '@lp/contracts';
+import { PersonaCardSchema } from '@lp/contracts';
+import glebDorohov from '../data/gleb-dorohov.json';
 
-// Базовый каталог вкомпилирован: он одинаков в сборке, в тестах и на сервере
+// Базовая карточка вкомпилирована: она одинакова в сборке, в тестах и на сервере
 // и не зависит от того, откуда запущен процесс.
-const BASE_CARDS: readonly CharacterCard[] = [
-  catherineTheGreat,
-  peterTheGreat,
-  leonardoDaVinci,
-  socrates,
-  cleopatra,
-  mozart,
-  genghisKhan,
-  adaLovelace,
-].map((raw, index) => parseCard(raw, `базовая карточка №${index + 1}`));
+const BASE_CARDS: readonly PersonaCard[] = [glebDorohov].map((raw, index) =>
+  parseCard(raw, `базовая карточка №${index + 1}`),
+);
 
-// Сюда админка складывает созданные и отредактированные карточки. Путь берётся
-// относительно текущего каталога процесса: у сервера Next это apps/web.
+// Сюда можно положить новую карточку без пересборки. Путь берётся относительно
+// каталога процесса: у сервера Next это apps/web.
 export function localCatalogDir(): string {
-  const configured = process.env.LP_CHARACTER_LOCAL_DIR ?? 'data/characters';
-  // Каталог создаётся админкой в рантайме. Без turbopackIgnore Turbopack трактует
-  // путь как динамический и тянет в standalone весь исходник проекта.
+  const configured = process.env.LP_PERSONA_LOCAL_DIR ?? 'data/personas';
+  // Каталог появляется в рантайме. Без turbopackIgnore Turbopack трактует путь как
+  // динамический и тянет в standalone весь исходник проекта.
   return path.resolve(/* turbopackIgnore: true */ process.cwd(), configured);
 }
 
 interface CacheEntry {
   signature: string;
-  cards: readonly CharacterCard[];
+  cards: readonly PersonaCard[];
 }
 
 let cache: CacheEntry | null = null;
 
-function parseCard(raw: unknown, source: string): CharacterCard {
-  const parsed = CharacterCardSchema.safeParse(raw);
+export function parseCard(raw: unknown, source: string): PersonaCard {
+  const parsed = PersonaCardSchema.safeParse(raw);
   if (!parsed.success) {
     const issue = parsed.error.issues[0];
     const where = issue ? `${issue.path.join('.')}: ${issue.message}` : 'неизвестная ошибка';
@@ -71,13 +57,13 @@ async function directorySignature(dir: string): Promise<string> {
   return parts.join('|');
 }
 
-export async function loadCharacters(): Promise<readonly CharacterCard[]> {
+export async function loadPersonas(): Promise<readonly PersonaCard[]> {
   const dir = localCatalogDir();
   const signature = await directorySignature(dir);
 
   if (cache && cache.signature === signature) return cache.cards;
 
-  const bySlug = new Map<string, CharacterCard>(BASE_CARDS.map((card) => [card.slug, card]));
+  const bySlug = new Map<string, PersonaCard>(BASE_CARDS.map((card) => [card.slug, card]));
 
   let names: string[] = [];
   try {

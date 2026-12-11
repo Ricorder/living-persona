@@ -1,6 +1,12 @@
-export { loadCharacters, localCatalogDir, resetCatalogCache } from './catalog';
-export { getCharacter, listCharacters, requireCharacter, searchCharacters } from './lookup';
-export { type BuildSystemPromptOptions, buildSystemPrompt } from './prompt';
+export { loadPersonas, localCatalogDir, parseCard, resetCatalogCache } from './catalog';
+export { getPersona, listPersonas, requirePersona, searchPersonas } from './lookup';
+export {
+  buildContextBlock,
+  buildSystemPrompt,
+  type MemoryContext,
+  type MoodContext,
+  type NewsItem,
+} from './prompt';
 export {
   buildCorpus,
   type CorpusEntry,

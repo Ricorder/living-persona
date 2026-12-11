@@ -1,8 +1,10 @@
-import type { CharacterCard } from '@lp/contracts';
+import type { PersonaCard } from '@lp/contracts';
 
 export interface CorpusEntry {
   id: string;
   text: string;
+  /** Откуда взята строка: нужно, чтобы в промпте вымысел и факты не смешивались. */
+  kind?: 'биография' | 'быт' | 'друг' | 'история' | 'интерес' | 'черта';
 }
 
 export interface ScoredEntry {
@@ -143,11 +145,32 @@ export function tokenize(text: string): string[] {
   return words.filter((word) => word.length > 2 && !STOP_WORDS.has(word));
 }
 
-export function buildCorpus(card: CharacterCard): CorpusEntry[] {
-  return card.facts.map((text, index) => ({
-    id: `${card.slug}-fact-${index}`,
-    text,
-  }));
+// Корпус для подбора: устойчивые черты персонажа плюс его люди и начатые истории.
+// Строки сохраняют источник, чтобы изменчивое можно было подписывать отдельно и
+// не смешивать вымышленное с проверяемым.
+export function buildCorpus(card: PersonaCard): CorpusEntry[] {
+  const entries: CorpusEntry[] = [];
+  let index = 0;
+  const add = (kind: CorpusEntry['kind'], text: string) => {
+    const trimmed = text.trim();
+    if (trimmed.length === 0) return;
+    entries.push({ id: `${card.slug}-${index}`, kind, text: trimmed });
+    index += 1;
+  };
+
+  for (const paragraph of card.biography.split(/\n\n+/)) add('биография', paragraph);
+  for (const habit of card.habits) add('быт', habit);
+  for (const item of card.routine) add('быт', `${item.when} — ${item.what}`);
+  for (const interest of card.interests) add('интерес', interest);
+  for (const value of card.values) add('черта', value);
+  for (const friend of card.friends) {
+    add('друг', `${friend.name}, ${friend.relation}. ${friend.portrait}`);
+    add('друг', `${friend.name}: ${friend.thread}`);
+    for (const story of friend.sharedStories) add('друг', `${friend.name}: ${story}`);
+  }
+  for (const story of card.storySeeds) add('история', `${story.title}: ${story.premise}`);
+
+  return entries;
 }
 
 export function cosineSimilarity(a: readonly number[], b: readonly number[]): number {
@@ -209,8 +232,9 @@ export function formatRetrievedFacts(entries: readonly CorpusEntry[]): string {
   if (entries.length === 0) return '';
 
   return [
-    'СВЕДЕНИЯ, ПОДОБРАННЫЕ К ТЕКУЩЕМУ ВОПРОСУ СОБЕСЕДНИКА.',
-    'Опирайся на них, когда они уместны; не пересказывай список и не упоминай, что тебе что-то подсказали.',
-    ...entries.map((entry) => `- ${entry.text}`),
+    'ПОДОБРАНО К ТЕКУЩЕМУ ВОПРОСУ ИЗ ТВОЕЙ ЖИЗНИ И ТВОИХ ЛЮДЕЙ.',
+    'Это твои воспоминания, а не проверяемые внешние факты: опирайся, когда уместно,',
+    'но не пересказывай список и не упоминай, что тебе что-то подсказали.',
+    ...entries.map((entry) => `- ${entry.kind ? `[${entry.kind}] ` : ''}${entry.text}`),
   ].join('\n');
 }

@@ -7,7 +7,7 @@ import {
   selectTopEntries,
   tokenize,
 } from '@lp/characters';
-import type { CharacterCard, RetrievalMode } from '@lp/contracts';
+import type { PersonaCard, RetrievalMode } from '@lp/contracts';
 import type { ServerEnv } from '../config/env';
 import { EmbeddingsUnavailable, OllamaEmbeddingsClient } from './ollama-embeddings';
 
@@ -30,7 +30,7 @@ function indexKey(slug: string, model: string): string {
   return `${slug}@${model}`;
 }
 
-async function ensureIndex(env: ServerEnv, card: CharacterCard): Promise<FactIndex> {
+async function ensureIndex(env: ServerEnv, card: PersonaCard): Promise<FactIndex> {
   const key = indexKey(card.slug, env.RETRIEVAL_MODEL);
   const cached = indexes.get(key);
   if (cached) return cached;
@@ -55,7 +55,7 @@ export function retrievalMode(): 'vector' | 'cooldown' {
 
 export async function retrieveFacts(
   env: ServerEnv,
-  card: CharacterCard,
+  card: PersonaCard,
   query: string,
 ): Promise<RetrievalResult> {
   if (!env.RETRIEVAL_ENABLED || env.RETRIEVAL_TOP_K <= 0) {
