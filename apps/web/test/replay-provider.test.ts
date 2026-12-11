@@ -16,6 +16,7 @@ function request(userTurns: number, slug?: string): ChatCompletionRequest {
     turns,
     personaSlug: slug,
     maxTokens: 256,
+    contextTokens: 8192,
     temperature: 0.8,
     timeoutMs: 5000,
   };

@@ -65,6 +65,11 @@ export class OllamaChatProvider implements ChatProvider {
             temperature: request.temperature,
             num_predict: request.maxTokens,
             repeat_penalty: 1.15,
+            // Дефолтных 4096 не хватает: устойчивый промпт около 2100 токенов плюс
+            // история, изменчивый хвост и генерация. При переполнении Ollama делает
+            // context shift и отбрасывает середину разговора — ответы начинают
+            // игнорировать последние реплики. Найдено по логу сервера моделей.
+            num_ctx: request.contextTokens,
           },
         }),
         signal: controller.signal,

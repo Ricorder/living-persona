@@ -224,6 +224,7 @@ export async function POST(request: Request): Promise<Response> {
           turns: conversation,
           trailingContext: trailing || null,
           maxTokens: env.LLM_MAX_TOKENS,
+          contextTokens: env.LLM_CONTEXT_TOKENS,
           temperature: env.LLM_TEMPERATURE,
           timeoutMs: env.LLM_TIMEOUT_MS,
         })) {

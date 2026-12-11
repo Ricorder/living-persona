@@ -39,6 +39,7 @@ const REQUEST: ChatCompletionRequest = {
   system: 'системный промпт',
   turns: [{ role: 'user', content: 'привет' }],
   maxTokens: 128,
+  contextTokens: 8192,
   temperature: 0.8,
   timeoutMs: 5000,
 };

@@ -13,6 +13,7 @@ export interface ChatCompletionRequest {
   // его игнорирует: персонаж уже описан в system.
   personaSlug?: string;
   maxTokens: number;
+  contextTokens: number;
   temperature: number;
   timeoutMs: number;
 }

@@ -13,6 +13,9 @@ const ServerEnvSchema = z.object({
     .default('true')
     .transform((value) => value === 'true'),
   LLM_MAX_TOKENS: z.coerce.number().int().min(64).max(4096).default(420),
+  // Окно контекста модели. Дефолтных 4096 у Ollama не хватает на промпт + историю:
+  // при переполнении середина разговора отбрасывается (context shift).
+  LLM_CONTEXT_TOKENS: z.coerce.number().int().min(2048).max(32768).default(8192),
   LLM_TEMPERATURE: z.coerce.number().min(0).max(2).default(0.6),
   LLM_TIMEOUT_MS: z.coerce.number().int().min(5000).max(600000).default(180000),
   // Сколько держать вывод о доступности модели: «auto» не должен слать проб на каждый
