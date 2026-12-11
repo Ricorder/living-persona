@@ -56,7 +56,7 @@ export class ReplayChatProvider implements ChatProvider {
 
   async *stream(request: ChatCompletionRequest): AsyncIterable<ChatStreamChunk> {
     const sets = parseCorpus();
-    const set = (request.characterSlug && sets[request.characterSlug]) || sets.default || [];
+    const set = (request.personaSlug && sets[request.personaSlug]) || sets.default || [];
 
     if (set.length === 0) {
       yield { text: '' };

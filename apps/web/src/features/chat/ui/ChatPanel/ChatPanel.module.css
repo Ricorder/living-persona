@@ -23,20 +23,20 @@
 .name {
   font-size: 25px;
   line-height: 1.2;
-  color: var(--hf-text);
+  color: var(--lp-text);
 }
 
 .title {
   margin: 4px 0 0;
   font-size: 13.5px;
-  color: var(--hf-text-dim);
+  color: var(--lp-text-dim);
 }
 
 .years {
   margin: 2px 0 0;
   font-size: 12.5px;
   letter-spacing: 0.08em;
-  color: var(--hf-gold-soft);
+  color: var(--lp-gold-soft);
 }
 
 .stageControls {
@@ -50,7 +50,7 @@
   margin: 4px 0 0;
   font-size: 12px;
   line-height: 1.5;
-  color: var(--hf-text-faint);
+  color: var(--lp-text-faint);
   text-align: center;
 }
 
@@ -68,17 +68,17 @@
   justify-content: space-between;
   gap: 14px;
   padding-bottom: 12px;
-  border-bottom: 1px solid var(--hf-border-soft);
+  border-bottom: 1px solid var(--lp-border-soft);
 }
 
 .back {
   font-size: 13.5px;
-  color: var(--hf-text-dim);
+  color: var(--lp-text-dim);
   transition: color 140ms ease;
 }
 
 .back:hover {
-  color: var(--hf-gold);
+  color: var(--lp-gold);
 }
 
 .status {
@@ -88,23 +88,23 @@
   font-size: 12px;
   letter-spacing: 0.07em;
   text-transform: uppercase;
-  color: var(--hf-text-faint);
+  color: var(--lp-text-faint);
 }
 
 .statusDot {
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: var(--hf-text-faint);
+  background: var(--lp-text-faint);
 }
 
 .statusActive .statusDot {
-  background: var(--hf-gold);
+  background: var(--lp-gold);
   box-shadow: 0 0 0 3px rgba(216, 178, 92, 0.18);
 }
 
 .statusActive {
-  color: var(--hf-gold);
+  color: var(--lp-gold);
 }
 
 .scroll {
@@ -125,7 +125,7 @@
   flex-direction: column;
   gap: 4px;
   padding: 11px 14px;
-  border-radius: var(--hf-radius-sm);
+  border-radius: var(--lp-radius-sm);
   border: 1px solid rgba(209, 97, 92, 0.4);
   background: rgba(209, 97, 92, 0.09);
   font-size: 13px;
@@ -143,26 +143,26 @@
   align-items: center;
   gap: 8px;
   font-size: 12px;
-  color: var(--hf-text-faint);
+  color: var(--lp-text-faint);
 }
 
 .healthDot {
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: var(--hf-text-faint);
+  background: var(--lp-text-faint);
 }
 
 .healthOk .healthDot {
-  background: var(--hf-ok);
+  background: var(--lp-ok);
 }
 
 .healthBad .healthDot {
-  background: var(--hf-danger);
+  background: var(--lp-danger);
 }
 
 .healthOk {
-  color: var(--hf-text-dim);
+  color: var(--lp-text-dim);
 }
 
 @media (max-width: 880px) {
@@ -184,5 +184,194 @@
 
   .scroll {
     max-height: 52dvh;
+  }
+}
+
+/* Настроение показывается и числом, и причиной: без причины это было бы декорацией. */
+.mood {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 11px 13px;
+  border: 1px solid var(--lp-border-soft);
+  border-radius: var(--lp-radius-sm);
+  background: rgba(255, 255, 255, 0.02);
+}
+
+.moodTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.moodLabel {
+  font-size: 14px;
+  color: var(--lp-text);
+  text-transform: lowercase;
+}
+
+.moodScale {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.moodTick {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.09);
+}
+
+.moodTickOn {
+  background: var(--lp-gold);
+}
+
+.moodTickBad {
+  background: var(--lp-danger);
+}
+
+.moodCause {
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--lp-text-faint);
+}
+
+.signals {
+  margin: 0;
+  font-size: 11.5px;
+  color: var(--lp-gold-soft);
+  text-align: center;
+}
+
+/* Панель «что происходит»: настроение, память, истории, настройки. */
+.state {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px;
+  border: 1px solid var(--lp-border-soft);
+  border-radius: var(--lp-radius-md);
+  background: rgba(13, 17, 23, 0.6);
+}
+
+.stateTitle {
+  margin: 0;
+  font-size: 12px;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--lp-text-faint);
+}
+
+.stateList {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--lp-text-dim);
+}
+
+.stateItemDelta {
+  font-variant-numeric: tabular-nums;
+  color: var(--lp-gold);
+}
+
+.paramsRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+  color: var(--lp-text-dim);
+}
+
+.paramsBar {
+  flex: 1 1 auto;
+  height: 4px;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+}
+
+.paramsFill {
+  height: 100%;
+  background: var(--lp-gold-soft);
+}
+
+.newsList {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.newsItem {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 10px 12px;
+  border: 1px solid var(--lp-border-soft);
+  border-left: 3px solid var(--lp-sky, #6f9cc4);
+  border-radius: var(--lp-radius-sm);
+  background: rgba(111, 156, 196, 0.07);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.newsLink {
+  color: var(--lp-text);
+  text-decoration: none;
+}
+
+.newsLink:hover {
+  text-decoration: underline;
+}
+
+.newsMeta {
+  font-size: 11.5px;
+  color: var(--lp-text-faint);
+}
+
+.newsFixture {
+  border-left-color: var(--lp-text-faint);
+  background: rgba(255, 255, 255, 0.02);
+}
+
+.notice {
+  margin: 0;
+  font-size: 11.5px;
+  line-height: 1.5;
+  color: var(--lp-text-faint);
+}
+
+/* Третья колонка с состоянием появляется только на широком экране; на узком
+   панель уходит под беседу, а не съедает высоту ленты. */
+@media (min-width: 1280px) {
+  .layout {
+    grid-template-columns: minmax(240px, 300px) minmax(0, 1fr) minmax(280px, 340px);
+    max-width: 1640px;
+  }
+
+  .stateColumn {
+    position: sticky;
+    top: 26px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    max-height: calc(100dvh - 52px);
+    overflow-y: auto;
+    scrollbar-width: thin;
+  }
+}
+
+@media (max-width: 1279px) {
+  .stateColumn {
+    grid-column: 1 / -1;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
   }
 }

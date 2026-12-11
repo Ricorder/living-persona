@@ -16,20 +16,20 @@
   font-size: 12px;
   letter-spacing: 0.22em;
   text-transform: uppercase;
-  color: var(--hf-gold-soft);
+  color: var(--lp-gold-soft);
 }
 
 .title {
   font-size: clamp(32px, 5vw, 46px);
   line-height: 1.12;
-  color: var(--hf-text);
+  color: var(--lp-text);
 }
 
 .lede {
   margin: 0;
   font-size: 16.5px;
   line-height: 1.62;
-  color: var(--hf-text-dim);
+  color: var(--lp-text-dim);
 }
 
 .howto {
@@ -43,47 +43,47 @@
 
 .step {
   padding: 14px 16px;
-  border: 1px solid var(--hf-border-soft);
-  border-radius: var(--hf-radius-md);
+  border: 1px solid var(--lp-border-soft);
+  border-radius: var(--lp-radius-md);
   background: rgba(21, 26, 34, 0.6);
   font-size: 13.5px;
   line-height: 1.55;
-  color: var(--hf-text-dim);
+  color: var(--lp-text-dim);
 }
 
 .stepNumber {
   display: inline-block;
   margin-bottom: 6px;
-  font-family: var(--hf-font-serif);
+  font-family: var(--lp-font-serif);
   font-size: 15px;
-  color: var(--hf-gold);
+  color: var(--lp-gold);
 }
 
 .footer {
   margin-top: 44px;
   padding-top: 18px;
-  border-top: 1px solid var(--hf-border-soft);
+  border-top: 1px solid var(--lp-border-soft);
   font-size: 12.5px;
   line-height: 1.6;
-  color: var(--hf-text-faint);
+  color: var(--lp-text-faint);
 }
 
 .loading {
   margin: 0;
   padding: 40px 20px;
   text-align: center;
-  color: var(--hf-text-faint);
-  border: 1px dashed var(--hf-border);
-  border-radius: var(--hf-radius-md);
+  color: var(--lp-text-faint);
+  border: 1px dashed var(--lp-border);
+  border-radius: var(--lp-radius-md);
   font-size: 14.5px;
 }
 
 .footerLink {
-  color: var(--hf-gold-soft);
+  color: var(--lp-gold-soft);
   text-decoration: underline;
   text-underline-offset: 3px;
 }
 
 .footerLink:hover {
-  color: var(--hf-gold);
+  color: var(--lp-gold);
 }

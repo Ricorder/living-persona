@@ -100,7 +100,8 @@ const ALLOW = new Set(
   ].map((word) => word.toLowerCase()),
 );
 
-const SKIP_DIRS = new Set(['node_modules', '.next', '.turbo', '.git', 'models', 'data']);
+// Только рантаймовые каталоги: packages/*/data — это как раз тексты, которые надо вычитывать.
+const SKIP_DIRS = new Set(['node_modules', '.next', '.turbo', '.git', 'models', 'coverage']);
 const files = [];
 
 function walk(dir) {
@@ -177,5 +178,5 @@ for (const file of LOOKALIKE_FILES) {
 }
 
 console.log(`слов с подмешанной латиницей: ${mixed.length}`);
-for (const item of mixed) console.log('  ' + item);
+for (const item of mixed) console.log(`  ${item}`);
 process.exit(mixed.length > 0 ? 1 : 0);

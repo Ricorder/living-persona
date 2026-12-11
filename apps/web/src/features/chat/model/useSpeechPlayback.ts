@@ -1,7 +1,7 @@
 'use client';
 
 import { AmplitudeLipSync, BlendedLipSync, CueLipSync, type LipSyncSource } from '@lp/avatar';
-import { type CharacterVoice, SPEECH_HEADER, type SpeechResult } from '@lp/contracts';
+import { SPEECH_HEADER, type SpeechResult, type Voice } from '@lp/contracts';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { LipSyncMode, SpeechPlaybackState } from './chat.types';
 
@@ -10,7 +10,7 @@ interface WindowWithWebkitAudio {
 }
 
 export interface SpeechPlayback extends SpeechPlaybackState {
-  speak: (text: string, voice: CharacterVoice) => Promise<void>;
+  speak: (text: string, voice: Voice) => Promise<void>;
   stop: () => void;
   unlock: () => void;
   getLipSync: () => LipSyncSource | null;
@@ -69,7 +69,7 @@ export function useSpeechPlayback(): SpeechPlayback {
   }, [releaseLipSync]);
 
   const speak = useCallback(
-    async (text: string, voice: CharacterVoice): Promise<void> => {
+    async (text: string, voice: Voice): Promise<void> => {
       const clean = text.trim();
       if (clean.length === 0) return;
 

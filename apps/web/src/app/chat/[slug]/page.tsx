@@ -1,4 +1,4 @@
-import { getCharacter } from '@lp/characters';
+import { getPersona } from '@lp/characters';
 import { notFound } from 'next/navigation';
 import { connection } from 'next/server';
 import { Suspense } from 'react';
@@ -11,20 +11,20 @@ interface ChatPageProps {
 
 // И params, и чтение каталога — динамические API: при cacheComponents их нельзя
 // трогать вне Suspense, иначе маршрут не пререндерится. Карточку можно добавить
-// или изменить админкой без пересборки, поэтому всё читается на запрос.
+// или изменить без пересборки, поэтому всё читается на запрос.
 async function ChatSection({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   await connection();
 
-  const character = await getCharacter(slug);
-  if (!character) notFound();
+  const persona = await getPersona(slug);
+  if (!persona) notFound();
 
-  return <ChatPanel character={character} />;
+  return <ChatPanel persona={persona} />;
 }
 
 export default function ChatPage({ params }: ChatPageProps) {
   return (
-    <Suspense fallback={<div className={styles.fallback}>Портрет готовится к беседе…</div>}>
+    <Suspense fallback={<div className={styles.fallback}>Персонаж готовится к разговору…</div>}>
       <ChatSection params={params} />
     </Suspense>
   );

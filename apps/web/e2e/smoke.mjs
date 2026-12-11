@@ -1,16 +1,15 @@
-// Дымовой тест интерфейса для M0: требует запущенный сервер и установленный chromium.
+// Дымовой тест интерфейса. Требует запущенный сервер и установленный chromium.
 // Запуск: E2E_BASE_URL=http://127.0.0.1:3000 pnpm --filter web e2e
 //
-// Тест сознательно идёт по режиму записей (LLM_PROVIDER=replay или auto без модели):
-// так проверки не зависят от того, скачана модель или нет, и прогон воспроизводим.
+// Тест идёт по режиму записей (LLM_PROVIDER=replay или auto без модели): ответы
+// детерминированы, а вся остальная логика — настроение, память, истории,
+// адаптация, новости — исполняется по-настоящему.
 import { readFileSync } from 'node:fs';
 import { chromium } from 'playwright';
 
 const BASE = process.env.E2E_BASE_URL ?? 'http://127.0.0.1:3000';
-const SLUG = 'leonardo-da-vinci';
+const SLUG = 'gleb-dorohov';
 
-// Ожидаемый ответ берётся из того же fixture-файла, что читает сервер: так тест
-// сверяет конец с концом (браузер ↔ файл), а не пересказывает данные своими словами.
 const corpus = JSON.parse(
   readFileSync(new URL('../src/shared/ai/replay/corpus.json', import.meta.url), 'utf8'),
 );
@@ -26,256 +25,338 @@ function check(name, ok, detail = '') {
   if (!ok) failures += 1;
 }
 
+async function api(path, init) {
+  const response = await fetch(`${BASE}${path}`, init);
+  const body = await response.json().catch(() => null);
+  return { status: response.status, body };
+}
+
+// Ждать конца стрима по «нет курсора» нельзя: сразу после клика курсора ещё нет,
+// и условие выполняется мгновенно, поэтому тест читал ответ на полуслове.
+// Ждём появления ответного пузыря, а потом — стабильности его текста.
+async function send(page, text) {
+  const bubblesBefore = await page.locator('div[class*="bubble"]').count();
+
+  await page.locator('textarea').fill(text);
+  await page.getByRole('button', { name: 'Сказать' }).click();
+
+  await page
+    .waitForFunction(
+      (before) => document.querySelectorAll('div[class*="bubble"]').length > before,
+      bubblesBefore,
+      { timeout: 90_000, polling: 100 },
+    )
+    .catch(() => undefined);
+
+  let previous = null;
+  let stable = 0;
+  for (let attempt = 0; attempt < 120 && stable < 3; attempt += 1) {
+    const current = await page
+      .locator('div[class*="character"] div[class*="bubble"]')
+      .last()
+      .textContent()
+      .catch(() => '');
+    stable = current === previous ? stable + 1 : 0;
+    previous = current;
+    await page.waitForTimeout(150);
+  }
+}
+
 const browser = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] });
-const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+const page = await browser.newPage({ viewport: { width: 1600, height: 950 } });
 
 const consoleErrors = [];
 const pageErrors = [];
-const apiCalls = [];
 
 page.on('console', (message) => {
   if (message.type() === 'error') consoleErrors.push(message.text());
 });
 page.on('pageerror', (error) => pageErrors.push(String(error)));
-page.on('response', (response) => {
-  if (response.url().includes('/api/')) apiCalls.push(`← ${response.status()} ${response.url()}`);
-});
 
 async function dumpDiagnostics(label) {
   console.log(`\n=== диагностика: ${label} ===`);
-  console.log('сетевые вызовы API:');
-  for (const call of apiCalls.slice(-12)) console.log('  ', call);
   console.log('ошибки консоли:', consoleErrors.length ? consoleErrors.slice(0, 6) : 'нет');
   console.log('исключения страницы:', pageErrors.length ? pageErrors.slice(0, 6) : 'нет');
   const bodyText =
     (await page
       .locator('body')
-      .innerText()
+      .textContent()
       .catch(() => '')) ?? '';
-  console.log('видимый текст страницы (первые 700 знаков):');
+  console.log('видимый текст (первые 700 знаков):');
   console.log(bodyText.slice(0, 700));
 }
 
 try {
   // --- 1. Каталог ---
   await page.goto(`${BASE}/`, { waitUntil: 'networkidle' });
-
-  const tiles = await page.locator('a[href^="/chat/"]').count();
-  check('каталог: плитки персонажей на месте', tiles >= 8, `найдено ${tiles}`);
-
-  const homeSvgs = await page.locator('svg[role="img"]').count();
-  check('каталог: процедурные портреты отрисованы', homeSvgs >= 8, `svg ${homeSvgs}`);
+  check('каталог: персонаж на месте', (await page.locator('a[href^="/chat/"]').count()) === 1);
+  check('каталог: портрет процедурный', (await page.locator('svg[role="img"]').count()) === 1);
+  check(
+    'каталог: виден город и занятие',
+    (await page.getByText('Нижний Новгород').first().isVisible()) &&
+      (await page.getByText('реставратор').first().isVisible()),
+  );
+  check(
+    'каталог: помечен как вымышленный',
+    (await page.getByText('вымышленный персонаж').count()) > 0,
+  );
 
   // --- 2. Экран диалога ---
-  // Номер записанной реплики зависит от длины истории, поэтому прогон начинается
-  // с чистой переписки: иначе результаты предыдущего запуска сдвинули бы ответ.
-  await page.evaluate(
-    async (slug) => fetch(`/api/history/${slug}`, { method: 'DELETE' }).then((r) => r.json()),
-    SLUG,
+  // Сброс обязан пройти без ошибок: именно на нём ловятся опечатки в SQL.
+  const resetResult = await api(`/api/reset/${SLUG}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ what: 'all' }),
+  });
+  check(
+    'сброс всего состояния проходит без ошибки',
+    resetResult.status === 200 &&
+      Array.isArray(resetResult.body?.done) &&
+      resetResult.body.done.length >= 3,
+    `${resetResult.status} · ${JSON.stringify(resetResult.body?.error ?? resetResult.body?.done)}`,
   );
   await page.goto(`${BASE}/chat/${SLUG}`, { waitUntil: 'networkidle' });
 
   check('диалог: узел рта на месте', (await page.locator('[data-part="mouth"]').count()) === 1);
-  check(
-    'диалог: приветствие персонажа показано',
-    (await page.getByText('отложу циркуль', { exact: false }).count()) > 0,
-  );
+  check('диалог: приветствие показано', (await page.getByText('руки в шеллаке').count()) > 0);
   check('гидрация: поле ввода активно', await page.locator('textarea').isEnabled());
   check(
-    'интерфейс: микрофона больше нет',
+    'диалог: микрофона нет',
     (await page.getByRole('button', { name: /говорить голосом/i }).count()) === 0,
+  );
+  check(
+    'диалог: показаны возраст и город',
+    (await page.locator('text=/46 лет · Нижний Новгород/').count()) > 0,
   );
 
   const headSamples = new Set();
-  for (let i = 0; i < 18; i += 1) {
+  for (let index = 0; index < 18; index += 1) {
     const transform = await page.locator('[data-part="head"]').getAttribute('transform');
     if (transform) headSamples.add(transform);
     await page.waitForTimeout(90);
   }
   check(
-    'анимация простоя: цикл requestAnimationFrame двигает голову',
+    'анимация простоя двигает голову',
     headSamples.size > 5,
-    `различных положений ${headSamples.size} из 18 замеров`,
+    `${headSamples.size} из 18 замеров`,
   );
 
-  // --- 3. Индикатор состояния: какой слой реально отвечает ---
-  const headerText = await page.locator('header').first().innerText();
+  // --- 3. Индикатор режима ---
+  const headerText = (await page.locator('header').first().textContent()) ?? '';
   check(
     'индикатор показывает режим записей, а не выдуманную модель',
     /записанный набор/.test(headerText),
-    headerText.replace(/\s+/g, ' ').slice(0, 90),
+    headerText.replace(/\s+/g, ' ').slice(0, 80),
   );
 
-  // --- 4. Диалог: отправка, состояние ожидания, различимые реплики ---
-  await page.locator('textarea').fill('Почему вы не закончили столько своих работ?');
-  const sendButton = page.getByRole('button', { name: 'Сказать' });
-  check('ввод: кнопка отправки стала активной', await sendButton.isEnabled());
-  // Ждать начинаем ДО клика: окно «обдумывает» может закрыться раньше, чем
-  // дойдёт очередь вызовов, и тогда проверка была бы гонкой.
+  // --- 4. Настроение показывается с причиной ---
+  const stateBefore = await api(`/api/state/${SLUG}`);
+  check(
+    'настроение читается числом и причиной',
+    typeof stateBefore.body.mood?.valence === 'number' && stateBefore.body.mood.cause.length > 3,
+    `${stateBefore.body.mood?.label} · ${stateBefore.body.mood?.valence} · ${stateBefore.body.mood?.cause}`,
+  );
+  check('настроение видно в интерфейсе', (await page.locator('text=/Причина:/').count()) > 0);
+
+  // --- 5. Новости с источником ---
+  const newsBlock = page.locator('section[aria-label^="Новости"]');
+  check('новости: блок на экране', (await newsBlock.count()) === 1);
+  const newsLinks = newsBlock.locator('a[href^="http"]');
+  const linksCount = await newsLinks.count();
+  check('новости: есть ссылка на источник', linksCount > 0, `${linksCount} ссылок`);
+  const firstNewsHref = await newsLinks.first().getAttribute('href');
+  check(
+    'новости: ссылка ведёт наружу',
+    /^https?:\/\//.test(firstNewsHref ?? ''),
+    String(firstNewsHref).slice(0, 46),
+  );
+  check(
+    'новости: происхождение подписано',
+    (await newsBlock.locator('text=/из ленты|из кэша|пример данных/').count()) > 0,
+  );
+  const newsText = (await newsBlock.textContent()) ?? '';
+  check(
+    'новости: назван источник и давность',
+    /(Прогород|РИА Новости|ТАСС|Газета)/.test(newsText) &&
+      /(ч назад|только что|дн\. назад)/.test(newsText),
+    newsText.replace(/\s+/g, ' ').slice(0, 90),
+  );
+
+  // --- 6. Отправка: тёплая реплика двигает настроение ---
   const pendingVisible = page
     .waitForSelector('[role="status"]', { timeout: 8000 })
     .then(() => true)
     .catch(() => false);
-  await sendButton.click();
-
-  check('состояние ожидания: «персонаж обдумывает ответ» показано', await pendingVisible);
-
-  let replied = false;
-  try {
-    await page.waitForFunction(
-      () => document.querySelectorAll('div[class*="bubble"]').length >= 3,
-      null,
-      { timeout: 90_000, polling: 250 },
-    );
-    replied = true;
-  } catch {
-    replied = false;
-  }
-  check('диалог: появился ответ персонажа', replied);
-
-  if (!replied) {
-    await dumpDiagnostics('ответ персонажа не появился');
-    throw new Error('нет ответа — дальнейшие проверки бессмысленны');
-  }
-
-  // Индикатор «обдумывает» снимается на ПЕРВОМ токене, поэтому концом стрима
-  // служит мигающий курсор: он рисуется только у хвостового сообщения генерации.
-  const streamFinished = await page
-    .waitForFunction(
-      () =>
-        !document.querySelector('[class*="caret"]') && !document.querySelector('[role="status"]'),
-      null,
-      { timeout: 90_000, polling: 100 },
-    )
-    .then(() => true)
-    .catch(() => false);
-  check('стриминг завершился, курсор генерации исчез', streamFinished);
-
-  const rows = await page.locator('div[class*="row"]').all();
-  const userRows = await page.locator('div[class*="user"]').count();
-  const characterRows = await page.locator('div[class*="character"]').count();
-  check(
-    'лента: свои и чужие реплики разнесены по разным стилям',
-    userRows >= 1 && characterRows >= 2,
-    `рядов ${rows.length}, ваших ${userRows}, персонажа ${characterRows}`,
-  );
+  await send(page, 'Спасибо, отлично, что ты здесь! Расскажи, как день прошёл?');
+  check('состояние ожидания: «обдумывает ответ» показано', await pendingVisible);
 
   const replyText = await page
     .locator('div[class*="character"] div[class*="bubble"]')
     .last()
-    .innerText();
+    .textContent();
   check(
-    'ответ в точности равен записанной реплике (склейка кусков не теряет текст)',
-    replyText === expectedReply,
-    `получено ${replyText.length} зн. из ${expectedReply.length}`,
+    'ответ совпадает с записанной репликой целиком',
+    (replyText ?? '').trim() === expectedReply.trim(),
+    `${(replyText ?? '').length} зн. из ${expectedReply.length}`,
   );
 
-  // --- 5. История переживает перезагрузку ---
-  // Ответ пишется в базу по событию done, поэтому сначала добиваемся строк в API.
-  let stored = 0;
-  for (let attempt = 0; attempt < 25 && stored < 2; attempt += 1) {
-    stored = await page.evaluate(
-      async (slug) => (await (await fetch(`/api/history/${slug}`)).json()).messages.length,
-      SLUG,
-    );
-    if (stored < 2) await page.waitForTimeout(200);
-  }
-  check('история: оба сообщения записаны в базу', stored === 2, `строк ${stored}`);
+  const stateAfter = await api(`/api/state/${SLUG}`);
+  check(
+    'тёплая реплика подняла тон настроения',
+    stateAfter.body.mood.valence > stateBefore.body.mood.valence,
+    `${stateBefore.body.mood.valence} → ${stateAfter.body.mood.valence}`,
+  );
+  check(
+    'журнал настроения фиксирует причину из разговора',
+    stateAfter.body.moodEvents.length > 0 &&
+      stateAfter.body.moodEvents[0].source === 'conversation',
+    stateAfter.body.moodEvents[0]?.title,
+  );
+  check(
+    'прочитанные сигналы показаны пользователю',
+    (await page.locator('text=/Прочитано в вашей реплике/').count()) > 0,
+  );
 
+  // --- 7. Память о собеседнике ---
+  await send(page, 'Меня зовут Ирина, я живу в Самаре и люблю ходить в походы.');
+  const stateWithMemory = await api(`/api/state/${SLUG}`);
+  check(
+    'память: сведения о собеседнике сохранены',
+    stateWithMemory.body.memory.facts >= 2,
+    `фактов ${stateWithMemory.body.memory.facts}`,
+  );
+
+  // --- 8. История переживает перезагрузку ---
   await page.reload({ waitUntil: 'networkidle' });
   const bubblesAfterReload = await page.locator('div[class*="bubble"]').count();
   check(
-    'история: переписка восстановилась после перезагрузки страницы',
-    bubblesAfterReload >= 3,
+    'история: переписка восстановилась после перезагрузки',
+    bubblesAfterReload >= 5,
     `пузырей ${bubblesAfterReload}`,
   );
+
+  // --- 9. История персонажа развивается ---
+  for (let index = 0; index < 4; index += 1) {
+    await send(page, `Расскажи, как дела на объекте. Вопрос ${index + 1}`);
+  }
+
+  const stateStories = await api(`/api/state/${SLUG}`);
+  const advanced = stateStories.body.stories.filter((arc) => arc.stage !== 'seed');
   check(
-    'история: ответ персонажа тот же, что и до перезагрузки',
-    (await page.locator('div[class*="character"] div[class*="bubble"]').last().innerText()) ===
-      replyText,
+    'истории: линия персонажа продвинулась',
+    advanced.length > 0,
+    `продвинулось ${advanced.length}`,
+  );
+  const eventMarks = await page.locator('[class*="event"]').count();
+  check('истории: отметка о развитии видна в ленте', eventMarks > 0, `${eventMarks} отметок`);
+
+  // --- 10. Обратная связь меняет стиль ---
+  const paramsBefore = (await api(`/api/state/${SLUG}`)).body.params;
+  await page.getByRole('button', { name: 'короче' }).click();
+  await page.waitForTimeout(500);
+  const paramsAfterShort = (await api(`/api/state/${SLUG}`)).body.params;
+  check(
+    'обратная связь: «короче» уменьшает длину ответа',
+    paramsAfterShort.verbosity < paramsBefore.verbosity,
+    `${paramsBefore.verbosity.toFixed(2)} → ${paramsAfterShort.verbosity.toFixed(2)}`,
+  );
+  check(
+    'обратная связь: характер при этом не тронут',
+    paramsAfterShort.initiative === paramsBefore.initiative &&
+      paramsAfterShort.warmth === paramsBefore.warmth,
   );
 
-  // --- 6. Ошибка не остаётся незамеченной ---
-  const badRequest = await page.evaluate(async () => {
+  await page.getByRole('button', { name: 'реже сам' }).click();
+  await page.waitForTimeout(300);
+  await page.getByRole('button', { name: 'теплее' }).click();
+  await page.waitForTimeout(300);
+
+  const adaptation = (await api(`/api/state/${SLUG}`)).body.adaptation;
+  check(
+    'журнал адаптации фиксирует каждый сигнал',
+    adaptation.length >= 3,
+    `${adaptation.length} записей`,
+  );
+
+  for (let index = 0; index < 12; index += 1) {
+    await page.getByRole('button', { name: 'короче' }).click();
+    await page.waitForTimeout(60);
+  }
+  const paramsClamped = (await api(`/api/state/${SLUG}`)).body.params;
+  check(
+    'адаптация упирается в границу и не обнуляет стиль',
+    paramsClamped.verbosity > 0.05,
+    `длина ${paramsClamped.verbosity.toFixed(2)}`,
+  );
+
+  // --- 11. Сброс адаптации ---
+  await page.getByRole('button', { name: 'стиль' }).click();
+  await page.waitForTimeout(500);
+  const paramsReset = (await api(`/api/state/${SLUG}`)).body.params;
+  check(
+    'сброс возвращает значения из карточки',
+    Math.abs(paramsReset.verbosity - 0.5) < 0.01 && Math.abs(paramsReset.initiative - 0.55) < 0.01,
+    `длина ${paramsReset.verbosity}, инициатива ${paramsReset.initiative}`,
+  );
+
+  // --- 12. Ошибки ---
+  const badRequest = await page.evaluate(async (slug) => {
     const response = await fetch('/api/chat', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ characterSlug: 'leonardo-da-vinci', messages: [] }),
+      body: JSON.stringify({ personaSlug: slug, message: '   ' }),
     });
     return { status: response.status, body: await response.json() };
-  });
+  }, SLUG);
   check(
-    'ошибка: пустой запрос даёт 400 с внятным текстом',
-    badRequest.status === 400 && typeof badRequest.body.error === 'string',
-    `${badRequest.status} · ${String(badRequest.body.error).slice(0, 60)}`,
+    'ошибка: пустое сообщение даёт 400',
+    badRequest.status === 400,
+    String(badRequest.body?.error),
   );
 
-  const missingCharacter = await page.evaluate(async () => {
+  const missingPersona = await page.evaluate(async () => {
     const response = await fetch('/api/chat', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        characterSlug: 'kogo-net-takogo',
-        messages: [{ role: 'user', content: 'привет' }],
-      }),
+      body: JSON.stringify({ personaSlug: 'kogo-net-takogo', message: 'привет' }),
     });
-    return response.status;
+    return { status: response.status };
   });
-  check('ошибка: неизвестный персонаж даёт 404', missingCharacter === 404, `${missingCharacter}`);
+  check(
+    'ошибка: неизвестный персонаж даёт 404',
+    missingPersona.status === 404,
+    `${missingPersona.status}`,
+  );
 
-  // --- 7. «Начать заново» чистит историю ---
-  await page.getByRole('button', { name: 'Начать заново' }).click();
-  await page.waitForTimeout(600);
-  const afterClear = await page.locator('div[class*="bubble"]').count();
-  check('сброс: остались только приветствие', afterClear === 1, `пузырей ${afterClear}`);
-
-  const historyAfterClear = await page.evaluate(async (slug) => {
-    const response = await fetch(`/api/history/${slug}`);
-    return (await response.json()).messages.length;
-  }, SLUG);
-  check('сброс: база тоже очищена', historyAfterClear === 0, `строк ${historyAfterClear}`);
-
-  // --- 8. Узкий экран ---
+  // --- 13. Адаптивная вёрстка ---
   await page.setViewportSize({ width: 390, height: 844 });
   await page.waitForTimeout(400);
-  const overflow = await page.evaluate(
+  const narrowOverflow = await page.evaluate(
     () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
   );
-  check('узкий экран 390px: горизонтального переполнения нет', overflow <= 1, `${overflow} px`);
+  check('узкий экран 390px: переполнения нет', narrowOverflow <= 1, `${narrowOverflow} px`);
+  check('узкий экран 390px: поле ввода доступно', await page.locator('textarea').isVisible());
+  check('узкий экран 390px: портрет виден', await page.locator('[data-part="mouth"]').isVisible());
+  check(
+    'узкий экран 390px: панель состояния доступна',
+    await page.getByRole('button', { name: 'короче' }).isVisible(),
+  );
 
-  const narrowInput = await page.locator('textarea').isVisible();
-  check('узкий экран 390px: поле ввода доступно', narrowInput);
-
-  const narrowAvatar = await page.locator('[data-part="mouth"]').isVisible();
-  check('узкий экран 390px: портрет остаётся видимым', narrowAvatar);
-
-  // --- 9. Широкий экран: ничего не расплющило ---
   await page.setViewportSize({ width: 1920, height: 1080 });
   await page.waitForTimeout(300);
   const wideOverflow = await page.evaluate(
     () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
   );
-  check(
-    'широкий экран 1920px: горизонтального переполнения нет',
-    wideOverflow <= 1,
-    `${wideOverflow} px`,
-  );
+  check('широкий экран 1920px: переполнения нет', wideOverflow <= 1, `${wideOverflow} px`);
 
-  // --- 10. Чистота консоли ---
-  // Сам тест намеренно вызывает 400 и 404, чтобы проверить обработку ошибок.
-  // Браузеры пишут такие ответы в консоль — их надо отличать от ошибок приложения.
+  // --- 14. Консоль ---
   const appErrors = consoleErrors.filter((text) => !/Failed to load resource/.test(text));
   const resourceErrors = consoleErrors.filter((text) => /Failed to load resource/.test(text));
-
+  check('консоль без ошибок приложения', appErrors.length === 0, appErrors.slice(0, 3).join(' | '));
   check(
-    'консоль браузера без ошибок приложения',
-    appErrors.length === 0,
-    appErrors.slice(0, 3).join(' | '),
-  );
-  check(
-    'ресурсные ошибки в консоли — только намеренные пробы 400/404',
+    'ресурсные ошибки — только намеренные пробы 400/404',
     resourceErrors.length === 2 && resourceErrors.every((text) => /status of 40[04]/.test(text)),
-    `${resourceErrors.length} шт: ${resourceErrors.map((text) => text.slice(-12)).join(' | ')}`,
+    `${resourceErrors.length} шт`,
   );
   check('исключений страницы нет', pageErrors.length === 0, pageErrors.slice(0, 3).join(' | '));
 } catch (error) {

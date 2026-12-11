@@ -4,10 +4,10 @@
   aspect-ratio: 320 / 400;
   max-width: 100%;
   overflow: hidden;
-  border: 1px solid var(--hf-border-soft);
-  border-radius: var(--hf-radius-lg);
-  background: var(--hf-bg-sunken);
-  box-shadow: var(--hf-shadow-soft);
+  border: 1px solid var(--lp-border-soft);
+  border-radius: var(--lp-radius-lg);
+  background: var(--lp-bg-sunken);
+  box-shadow: var(--lp-shadow-soft);
   isolation: isolate;
 }
 
@@ -19,7 +19,7 @@
 
 .sm {
   max-width: 128px;
-  border-radius: var(--hf-radius-md);
+  border-radius: var(--lp-radius-md);
 }
 
 .md {
@@ -41,7 +41,7 @@
   border-radius: 999px;
   background: rgba(10, 13, 17, 0.72);
   border: 1px solid rgba(216, 178, 92, 0.35);
-  color: var(--hf-gold);
+  color: var(--lp-gold);
   font-size: 12px;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -52,7 +52,7 @@
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: var(--hf-gold);
+  background: var(--lp-gold);
   animation: pulse 1.1s ease-in-out infinite;
 }
 
@@ -75,7 +75,7 @@
   place-items: center;
   padding: 18px;
   text-align: center;
-  color: var(--hf-text-faint);
+  color: var(--lp-text-faint);
   font-size: 13px;
   line-height: 1.45;
 }

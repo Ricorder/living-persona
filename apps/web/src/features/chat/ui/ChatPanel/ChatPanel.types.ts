@@ -1,5 +1,5 @@
-import type { CharacterCard } from '@lp/contracts';
+import type { PersonaCard } from '@lp/contracts';
 
 export interface ChatPanelProps {
-  character: CharacterCard;
+  persona: PersonaCard;
 }

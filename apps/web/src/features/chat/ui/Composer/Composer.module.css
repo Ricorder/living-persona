@@ -3,10 +3,10 @@
   flex-direction: column;
   gap: 10px;
   padding: 14px;
-  border: 1px solid var(--hf-border);
-  border-radius: var(--hf-radius-md);
-  background: var(--hf-bg-raised);
-  box-shadow: var(--hf-shadow-soft);
+  border: 1px solid var(--lp-border);
+  border-radius: var(--lp-radius-md);
+  background: var(--lp-bg-raised);
+  box-shadow: var(--lp-shadow-soft);
 }
 
 .listening {
@@ -18,7 +18,7 @@
   align-items: center;
   gap: 8px;
   font-size: 13.5px;
-  color: var(--hf-text-dim);
+  color: var(--lp-text-dim);
   min-height: 20px;
 }
 
@@ -26,7 +26,7 @@
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: var(--hf-danger);
+  background: var(--lp-danger);
   flex: none;
   animation: rec 1.05s ease-in-out infinite;
 }
@@ -58,10 +58,10 @@
   flex: 1 1 auto;
   min-width: 0;
   padding: 11px 14px;
-  border-radius: var(--hf-radius-sm);
-  border: 1px solid var(--hf-border);
-  background: var(--hf-bg-sunken);
-  color: var(--hf-text);
+  border-radius: var(--lp-radius-sm);
+  border: 1px solid var(--lp-border);
+  background: var(--lp-bg-sunken);
+  color: var(--lp-text);
   font-size: 15.5px;
   line-height: 1.5;
   resize: none;
@@ -71,11 +71,11 @@
 }
 
 .field:focus {
-  border-color: var(--hf-gold-soft);
+  border-color: var(--lp-gold-soft);
 }
 
 .field::placeholder {
-  color: var(--hf-text-faint);
+  color: var(--lp-text-faint);
 }
 
 .actions {
@@ -100,12 +100,12 @@
 
 .counter {
   font-size: 11.5px;
-  color: var(--hf-text-faint);
+  color: var(--lp-text-faint);
   text-align: right;
 }
 
 .hint {
   font-size: 12px;
-  color: var(--hf-text-faint);
+  color: var(--lp-text-faint);
   line-height: 1.45;
 }

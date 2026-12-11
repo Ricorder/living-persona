@@ -11,7 +11,7 @@ export interface ChatCompletionRequest {
   trailingContext?: string | null;
   // Нужен слоям, которые выбирают ответ по персонажу (режим записей). Реальная модель
   // его игнорирует: персонаж уже описан в system.
-  characterSlug?: string;
+  personaSlug?: string;
   maxTokens: number;
   temperature: number;
   timeoutMs: number;
