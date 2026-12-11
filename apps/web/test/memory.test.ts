@@ -58,6 +58,28 @@ describe('извлечение сведений о собеседнике', () =
     const facts = extractFacts('Меня зовут Анна, меня зовут Анна Петровна');
     expect(facts.filter((fact) => fact.subjectKey === 'имя')).toHaveLength(1);
   });
+
+  // Регрессия на найденный в живом прогоне дефект: /i делал [А-ЯЁ] «любой буквой»,
+  // и оценка дня записывалась как занятие. Модель потом повторяла этот мусор.
+  it('не принимает жалобу на день за факт о собеседнике', () => {
+    const facts = extractFacts('У меня сегодня тяжёлый день, кажется, я всех подвела.');
+    expect(facts.map((fact) => fact.claim)).not.toContain('Я сегодня тяжёлый');
+    expect(facts.some((fact) => fact.subjectKey === 'занятие')).toBe(false);
+  });
+
+  it('не записывает голое «я» и служебные слова', () => {
+    expect(extractFacts('Я тут подумал и решил, что я не знаю')).toEqual([]);
+    expect(extractFacts('Я, знаете ли, просто зашёл')).toEqual([]);
+  });
+
+  it('занятие берёт только из явного маркера', () => {
+    expect(extractFacts('Я работаю логопедом в школе').map((fact) => fact.claim)).toContain(
+      'Я работаю логопедом',
+    );
+    expect(
+      extractFacts('Я работаю логопедом в школе').some((fact) => fact.subjectKey === 'занятие'),
+    ).toBe(true);
+  });
 });
 
 describe('хранение и обновление памяти', () => {

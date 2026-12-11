@@ -68,9 +68,15 @@ export async function POST(request: Request): Promise<Response> {
   const provider = createChatProvider(env);
 
   // --- сессия и жизнь между разговорами ---
-  const session = openSession(persona);
+  const opened = openSession(persona);
+  const session = opened?.session ?? null;
+  const isNewSession = opened?.isNew ?? false;
   ensureArcs(persona);
-  const lived = session ? applyElapsedLife(persona, session.id) : [];
+
+  // События жизни и развитие историй происходят МЕЖДУ разговорами: на новой встрече,
+  // а не на каждой реплике. Иначе лента за один разговор заваливается отметками,
+  // а настроение упирается в границу шкалы.
+  const lived = session && isNewSession ? applyElapsedLife(persona, session.id) : [];
 
   // --- память: что нового узнали о собеседнике ---
   const userMessageId = appendMessage({
@@ -85,7 +91,7 @@ export async function POST(request: Request): Promise<Response> {
   const signals = readConversationSignals(persona, message);
   for (const event of signals.mood) recordMoodEvent(persona, event);
 
-  const storyProgress = session ? progressDueArc(persona, session.id) : null;
+  const storyProgress = session && isNewSession ? progressDueArc(persona, session.id) : null;
   if (session) bumpArcTurns(persona);
 
   const mood = readMood(persona);
@@ -147,6 +153,25 @@ export async function POST(request: Request): Promise<Response> {
   const trailing = [formatRetrievedFacts(retrieval.entries), context]
     .filter((part) => part.length > 0)
     .join('\n\n');
+
+  // Наблюдаемость: что именно ушло в модель. Без этого «модель не помнит имя»
+  // остаётся догадкой — нельзя отличить потерю данных от игнорирования их моделью.
+  if (env.LLM_DEBUG_PROMPT) {
+    console.log(
+      JSON.stringify(
+        {
+          persona: persona.slug,
+          systemTokensEstimate: Math.round(system.length / 3.5),
+          trailingTokensEstimate: Math.round(trailing.length / 3.5),
+          turns: conversation.length,
+          system,
+          trailing,
+        },
+        null,
+        1,
+      ),
+    );
+  }
 
   const encoder = new TextEncoder();
   const startedAt = Date.now();

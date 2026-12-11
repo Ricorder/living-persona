@@ -24,7 +24,13 @@ export interface MessageRow {
  * разговора нельзя показать ни «историю, развившуюся между беседами», ни дрейф
  * настроения: всё это считается от последней встречи.
  */
-export function openSession(persona: PersonaCard): SessionRow | null {
+export interface SessionOpen {
+  session: SessionRow;
+  /** Новая встреча: именно на ней развиваются истории и подставляются события жизни. */
+  isNew: boolean;
+}
+
+export function openSession(persona: PersonaCard): SessionOpen | null {
   const db = openDatabase();
   if (!db) return null;
 
@@ -39,7 +45,7 @@ export function openSession(persona: PersonaCard): SessionRow | null {
   const lastSeen = active ? Date.parse(active.last_seen_at) : 0;
   if (active && Number.isFinite(lastSeen) && Date.now() - lastSeen < 30 * 60 * 1000) {
     db.prepare('update sessions set last_seen_at = ? where id = ?').run(now, active.id);
-    return active;
+    return { session: active, isNew: false };
   }
 
   const result = db
@@ -47,10 +53,13 @@ export function openSession(persona: PersonaCard): SessionRow | null {
     .run(persona.slug, now, now);
 
   return {
-    id: Number(result.lastInsertRowid),
-    started_at: now,
-    last_seen_at: now,
-    summary: '',
+    session: {
+      id: Number(result.lastInsertRowid),
+      started_at: now,
+      last_seen_at: now,
+      summary: '',
+    },
+    isNew: true,
   };
 }
 
@@ -168,9 +177,16 @@ export function countUserTurns(persona: PersonaCard, sessionId: number): number 
   return Number(row?.c ?? 0);
 }
 
+/**
+ * «Начать заново» закрывает и переписку, и сессию: следующий обмен откроет новую
+ * встречу, и на ней персонаж сможет рассказать, что у него произошло за это время,
+ * а назревшая история — двинуться дальше. Без закрытия сессии развитие историй
+ * между разговорами невозможно ни показать, ни проверить.
+ */
 export function clearTranscript(persona: PersonaCard): number {
   const db = openDatabase();
   if (!db) return 0;
   const result = db.prepare('delete from messages where character_slug = ?').run(persona.slug);
+  db.prepare('delete from sessions where persona_slug = ?').run(persona.slug);
   return Number(result.changes);
 }

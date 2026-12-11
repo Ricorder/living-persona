@@ -43,9 +43,10 @@ beforeAll(async () => {
   if (!found) throw new Error('персонаж не найден');
   persona = found;
 
-  const session = openSession(persona);
-  if (!session) throw new Error('сессия не открылась');
-  sessionId = session.id;
+  const opened = openSession(persona);
+  if (!opened) throw new Error('сессия не открылась');
+  expect(opened.isNew).toBe(true);
+  sessionId = opened.session.id;
 });
 
 afterAll(() => {

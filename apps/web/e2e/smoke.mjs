@@ -235,15 +235,28 @@ try {
     `пузырей ${bubblesAfterReload}`,
   );
 
-  // --- 9. История персонажа развивается ---
-  for (let index = 0; index < 4; index += 1) {
+  // --- 9. История персонажа развивается МЕЖДУ разговорами ---
+  // Копим реплики в текущей встрече, затем закрываем её кнопкой «Начать заново»:
+  // развитие истории срабатывает на новой встрече, а не на каждом сообщении.
+  for (let index = 0; index < 3; index += 1) {
     await send(page, `Расскажи, как дела на объекте. Вопрос ${index + 1}`);
   }
+
+  const storiesInSession = (await api(`/api/state/${SLUG}`)).body.stories;
+  check(
+    'истории: внутри одного разговора линия не скачет',
+    storiesInSession.every((arc) => arc.stage === 'seed'),
+    storiesInSession.map((arc) => `${arc.title}=${arc.stage}`).join(', '),
+  );
+
+  await page.getByRole('button', { name: 'Начать заново' }).click();
+  await page.waitForTimeout(800);
+  await send(page, 'Привет снова. Что у тебя произошло, пока меня не было?');
 
   const stateStories = await api(`/api/state/${SLUG}`);
   const advanced = stateStories.body.stories.filter((arc) => arc.stage !== 'seed');
   check(
-    'истории: линия персонажа продвинулась',
+    'истории: на новой встрече линия продвинулась',
     advanced.length > 0,
     `продвинулось ${advanced.length}`,
   );

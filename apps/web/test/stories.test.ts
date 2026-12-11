@@ -36,7 +36,7 @@ beforeAll(async () => {
   const found = await getPersona('gleb-dorohov');
   if (!found) throw new Error('персонаж не найден');
   persona = found;
-  sessionId = openSession(persona)?.id ?? 0;
+  sessionId = openSession(persona)?.session.id ?? 0;
   expect(sessionId).toBeGreaterThan(0);
 });
 
