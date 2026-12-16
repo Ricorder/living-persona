@@ -329,9 +329,9 @@ flowchart TD
 | ------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
 | `biome check .`                             | exit 0                                                                                                               |
 | `pnpm -r typecheck` (TypeScript 7.0.2)      | exit 0, все 4 пакета                                                                                                 |
-| `pnpm -r test` (vitest)                     | 148 тестов: contracts 13, avatar 26, characters 20, web 89                                                           |
+| `pnpm -r test` (vitest)                     | 149 тестов: contracts 13, avatar 26, characters 21, web 89                                                           |
 | `pnpm --filter web build`                   | exit 0, `output: standalone`                                                                                         |
-| `node e2e/smoke.mjs` (Playwright, chromium) | 43 проверки, 0 провалов                                                                                              |
+| `node e2e/smoke.mjs` (Playwright, chromium) | 44 проверки, 0 провалов                                                                                              |
 | Чистый клон: install → тесты → сборка → e2e | все шаги exit 0                                                                                                      |
 | `docker build`                              | exit 0, образ 305 МБ, linux/arm64, Node 26.5.1                                                                       |
 | Контейнер без модели                        | SQLite открывается, миграции накатываются, `auto` уходит на записи                                                   |
